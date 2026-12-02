@@ -60,6 +60,8 @@ const KEYWORDS = [
 
 const MAX_POSTS_PER_DAY = 2;
 const MODEL = 'claude-sonnet-5-5';
+let okCount = 0; // 記事が出せた件数
+let failCount = 0; // 失敗した件数（全滅なら実行を失敗扱いにして気づけるようにする）
 const ARTICLE_MAX_TOKENS = 4000; // 記事（詳細版・やさしい版）用
 const KIDS_SCRIPT_MAX_TOKENS = 16000; // 台本用（5,000〜10,000字を出しきるため）
 
@@ -348,7 +350,10 @@ write_blog_articleツールを使って記事を出力してください。`;
 		model: MODEL,
 		max_tokens: ARTICLE_MAX_TOKENS,
 		tools: [ARTICLE_TOOL],
-		tool_choice: { type: 'tool', name: 'write_blog_article' },
+		// Sonnet 5.5 は tool_choice の強制（tool/any）が使えない。auto＋プロンプトの指示で呼ばせる。
+		tool_choice: { type: 'auto' },
+		// 考える時間をオフ（旧モデルと同じ動き・max_tokens を本文に使い切れる）
+		thinking: { type: 'between_tools' },
 		messages: [{ role: 'user', content: prompt }],
 	});
 
@@ -382,7 +387,8 @@ write_kids_scriptツールを使って台本を出力してください。`;
 					model: MODEL,
 					max_tokens: KIDS_SCRIPT_MAX_TOKENS,
 					tools: [KIDS_SCRIPT_TOOL],
-					tool_choice: { type: 'tool', name: 'write_kids_script' },
+					tool_choice: { type: 'auto' },
+					thinking: { type: 'between_tools' },
 					messages: [{ role: 'user', content: prompt }],
 				},
 				{ timeout: 600_000 },
@@ -661,6 +667,7 @@ async function main() {
 				style: 'kids',
 			});
 			console.log(`  ✔ やさしい版: ${path.relative(ROOT, kidsPath)}`);
+			okCount++;
 
 			// WordPressにやさしい版を下書き投稿
 			try {
@@ -677,9 +684,13 @@ async function main() {
 			}
 		} catch (err) {
 			console.error(`  ✖ 失敗: ${err.message}`);
+			failCount++;
 		}
 	}
 	console.log('\n完了');
+	if (failCount > 0 && okCount === 0) {
+		throw new Error(`記事を1本も作れませんでした（失敗 ${failCount} 件）`);
+	}
 }
 
 // テストから import できるように公開する
