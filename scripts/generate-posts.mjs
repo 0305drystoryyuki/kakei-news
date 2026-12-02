@@ -59,7 +59,7 @@ const KEYWORDS = [
 ];
 
 const MAX_POSTS_PER_DAY = 2;
-const MODEL = 'claude-sonnet-4-5';
+const MODEL = 'claude-sonnet-5-5';
 const ARTICLE_MAX_TOKENS = 4000; // 記事（詳細版・やさしい版）用
 const KIDS_SCRIPT_MAX_TOKENS = 16000; // 台本用（5,000〜10,000字を出しきるため）
 
