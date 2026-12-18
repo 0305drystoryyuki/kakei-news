@@ -25,7 +25,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
+      # 順番待ちになった回が、前の回の記事を含む最新の main を取り出すようにする。
+      # （既定だと「起動した瞬間」の状態を取り出すため、前の回が置いた記事が見えず、
+      #   同じ日の記事を作り直して push が断られていた＝2026-12-17 の失敗）
       - uses: actions/checkout@v4
+        with:
+          ref: main
 
       - uses: actions/setup-node@v4
         with:
